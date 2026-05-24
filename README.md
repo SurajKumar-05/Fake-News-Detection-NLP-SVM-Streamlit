@@ -50,7 +50,13 @@ Each dataset includes columns like:
 Install required libraries using:
 
 ```bash
-pip install numpy pandas matplotlib seaborn nltk scikit-learn joblib streamlit
+pip install -r requirements.txt
+```
+## Dependency Compatibility Note
+
+This project uses serialized `.pkl` model and vectorizer files.
+
+To avoid scikit-learn unpickling/version compatibility errors, the required scikit-learn version has been pinned in `requirements.txt`.
 
 #🧠 Model Used
 
