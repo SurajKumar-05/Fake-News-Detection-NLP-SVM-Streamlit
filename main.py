@@ -1,172 +1,309 @@
+
+import re
+import joblib
+import nltk
 import numpy as np
 import pandas as pd
+import streamlit as st
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-# datasets fake
-data1=pd.read_csv(r"C:\Users\hp\Desktop\Fake News Detection (NLP + SVM + Streamlit)\Fake.csv")
-# data1.head()
-
-# real data
-data2=pd.read_csv(r"C:\Users\hp\Desktop\Fake News Detection (NLP + SVM + Streamlit)\True.csv")
-# data2.head()
-
-#information
-# data1.info()
-# data2.info()
-
-
-#add column in fake csv as 1
-data1["label"]=1
-#add column in real csv as 0
-data2["label"]=0
-
-
-#combine all dataset
-df = pd.concat([data1, data2], axis=0)
-df = df.sample(frac=1).reset_index(drop=True)   # shuffle
-# df.shape
-# df.head()
-
-#add new column(title and text)
-df["content"] = df["title"]+" "+df["text"]
-
-
-
-#using nlp library deep learning
-import re
-import nltk
-nltk.download("stopwords")
-
 from nltk.corpus import stopwords
-from nltk.stem import PorterStemmer #sentence into words root form
+from nltk.stem import PorterStemmer
 
-#text cleaninig
-# lowercase
-# remove URLs
-# remove punctuation
-# remove numbers
-# remove special characters
-# remove stopwords
-# stemming
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.svm import LinearSVC
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    confusion_matrix
+)
 
-stop_words= set(stopwords.words("english"))
-stemmer=PorterStemmer()
+# Download NLTK Data
+
+try:
+    stop_words = set(stopwords.words("english"))
+except LookupError:
+    nltk.download("stopwords")
+    stop_words = set(stopwords.words("english"))
+stemmer = PorterStemmer()
+
+# Load Dataset
+
+fake_data = pd.read_csv("csv/Fake.csv")
+real_data = pd.read_csv("csv/True.csv")
+
+# Add Labels
+# Fake = 1
+# Real = 0
+
+fake_data["label"] = 1
+real_data["label"] = 0
+
+
+# Combine Dataset
+
+df = pd.concat([fake_data, real_data], axis=0)
+
+# Shuffle dataset
+df = df.sample(frac=1, random_state=42).reset_index(drop=True)
+
+# Create new content column
+df["content"] = df["title"] + " " + df["text"]
+
+
 
 def clean_text(text):
-    text=text.lower() #lower case
-    text=re.sub(r"http\S+|www\S+|https\S+", "", text) #remove urls
-    #re.sub() means substitute / replace something in text.
-#     re.sub(pattern, replace_with, text)
-# So here:
-# pattern = what you want to find
-# replace_with = what you want to put instead
-# text = original sentence
-    text = re.sub(r"[^a-z\s]", "", text)  # remove punctuation, numbers, special characters
-    words = text.split()  # it breaks the sentence into seperate words
-    words = [stemmer.stem(word) for word in words if word not in stop_words]  # stopwords + stemming 
-# Apply stemming
-# Stemming means converting words into their root form.
-# Example:
-# "playing" → "play"
-# "connected" → "connect"
-# "studies" → "studi" (sometimes looks weird, but works)
-# This part does stemming:
-# stemmer.stem(word)
-    return " ".join(words)
+
+    # Convert to lowercase
+    text = text.lower()
+
+    # Remove URLs
+    text = re.sub(r"http\S+|www\S+|https\S+", "", text)
+
+    # Remove special characters and numbers
+    text = re.sub(r"[^a-z\s]", "", text)
+
+    # Split words
+    words = text.split()
+
+    # Remove stopwords and apply stemming
+    cleaned_words = [
+        stemmer.stem(word)
+        for word in words
+        if word not in stop_words
+    ]
+
+    return " ".join(cleaned_words)
 
 
-#apply cleaning 
+# Apply text cleaning
 df["clean_content"] = df["content"].apply(clean_text)
 
-# print("before cleaninig : \n ",df["content"].iloc[0])
-# print("after cleaninig : \n",df["clean_content"].iloc[0])
 
-#evaluation 
+# Input and Output
 
-#taking input and output as X,Y
-X=df["clean_content"]
-Y=df["label"]
+X = df["clean_content"]
+y = df["label"]
 
-#train_test_split
-from sklearn.model_selection import train_test_split
-X_train,X_test,Y_train,Y_test=train_test_split(X,Y,test_size=0.2,random_state=48)
 
-#TF-IDF vectorization
-#convert text into number
+# Train Test Split
 
-from sklearn.feature_extraction.text import TfidfVectorizer
-tfidf = TfidfVectorizer(max_features=5000,ngram_range=(1,2))
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42
+)
+
+# TF-IDF Vectorization
+
+
+tfidf = TfidfVectorizer(
+    max_features=5000,
+    ngram_range=(1, 2)
+)
 
 X_train_tfidf = tfidf.fit_transform(X_train)
 X_test_tfidf = tfidf.transform(X_test)
 
+# Train SVM Model
 
-#train svm model
-from sklearn.svm import LinearSVC
-model=LinearSVC()
+model = LinearSVC()
 
-model.fit(X_train_tfidf, Y_train)
+model.fit(X_train_tfidf, y_train)
 
 
-#predict the test data
+# Model Evaluation
 
 y_pred = model.predict(X_test_tfidf)
 
-#Evaluate model
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+accuracy = accuracy_score(y_test, y_pred)
 
-# print("Accuracy:", accuracy_score(Y_test, y_pred))
-# print("\nClassification Report:\n", classification_report(Y_test, y_pred))
-# print("\nConfusion Matrix:\n", confusion_matrix(Y_test, y_pred))
+print(f"Accuracy: {accuracy:.4f}")
 
-#save model + Td-idf (for streamlit)
-import joblib
+
+# Save Model and Vectorizer
+
+
 joblib.dump(model, "fake_news_svm_model.pkl")
 joblib.dump(tfidf, "tfidf_vectorizer.pkl")
-# print("Model and Vectorizer Saved Successfully")
+
+print("Model and Vectorizer Saved Successfully")
 
 
-#test with my own news text
-sample_news = ["Government announces new policy for students"]
-
-sample_news_clean = [clean_text(sample_news[0])]
-sample_vec = tfidf.transform(sample_news_clean)
-
-prediction = model.predict(sample_vec)
-
-if prediction[0] == 1:
-    print("FAKE NEWS")
-else:
-    print("REAL NEWS")
+# Explainable AI Function
+# Shows Important Words for Prediction
 
 
-#Streamlit
+def explain_prediction(news_text, top_n=10):
 
-import streamlit as st
+    cleaned_text = clean_text(news_text)
+
+    vectorized_text = tfidf.transform([cleaned_text])
+
+    prediction = model.predict(vectorized_text)[0]
+
+    # Confidence score
+    confidence_score = abs(
+        model.decision_function(vectorized_text)[0]
+    )
+
+    # Feature names
+    feature_names = np.array(
+        tfidf.get_feature_names_out()
+    )
+
+    # Model coefficients
+    coefficients = model.coef_.toarray()[0]
+
+    # Get words present in text
+    indices = vectorized_text.nonzero()[1]
+
+    important_words = []
+
+    for index in indices:
+        important_words.append(
+            (
+                feature_names[index],
+                coefficients[index]
+            )
+        )
+
+    # Sort by importance
+    important_words = sorted(
+        important_words,
+        key=lambda x: abs(x[1]),
+        reverse=True
+    )
+
+    return (
+        prediction,
+        confidence_score,
+        important_words[:top_n]
+    )
+
+# Streamlit Application
 
 
+st.set_page_config(
+    page_title="Fake News Detection",
+    page_icon="📰",
+    layout="centered"
+)
 
 
-# Streamlit UI
-st.set_page_config(page_title="Fake News Detection", page_icon=" ")
+# App Title
 
-st.title("Fake News Detection App")
-st.write("Enter a news article text below and click **Predict** to check if it's Fake or Real.")
+st.title("📰 Fake News Detection App")
 
-news_text = st.text_area("Paste News Text Here:", height=200)
+st.write(
+    """
+    This application predicts whether a news article is
+    **FAKE** or **REAL** using NLP and Machine Learning.
+    """
+)
+
+
+# User Input
+
+
+news_text = st.text_area(
+    "Paste News Article Here",
+    height=250
+)
+
+
+# Predict Button
+
 
 if st.button("Predict"):
+
     if news_text.strip() == "":
-        st.warning("Please enter some text!")
+        st.warning("Please enter some news text.")
+
     else:
-        cleaned = clean_text(news_text)
-        vectorized = tfidf.transform([cleaned])
-        prediction = model.predict(vectorized)[0]
+
+        prediction, confidence, top_words = explain_prediction(
+            news_text
+        )
+
+        
+        # Prediction Result
+        
 
         if prediction == 1:
-            st.error("This News is **FAKE**")
+            st.error("This News is FAKE")
         else:
-            st.success("This News is **REAL**")
+            st.success("This News is REAL")
+
+        
+        # Confidence Score
+        
+
+        st.subheader("Prediction Confidence")
+
+        st.write(
+            f"Confidence Score: **{confidence:.2f}**"
+        )
+
+        
+        # Important Words Table
+        
+
+        st.subheader(
+            "Important Words Influencing Prediction"
+        )
+
+        important_df = pd.DataFrame(
+            top_words,
+            columns=[
+                "Word",
+                "Importance Score"
+            ]
+        )
+
+        st.dataframe(important_df)
+
+        
+        # Visualization
+        
+
+        st.subheader("Feature Importance Visualization")
+
+        chart_data = important_df.set_index("Word")
+
+        st.bar_chart(chart_data)
 
 
+# Sidebar Information
+
+
+st.sidebar.title("About Project")
+
+st.sidebar.info(
+    """
+    Technologies Used:
+    
+    • NLP
+    
+    • TF-IDF Vectorizer
+    
+    • Linear SVM
+    
+    • Streamlit
+    
+    • Explainable AI
+    
+    """
+)
+
+
+# Footer
+
+st.markdown("---")
+
+st.caption(
+    "Built using Python, NLP, Scikit-learn and Streamlit"
+)
