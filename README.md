@@ -3,6 +3,17 @@
 This project is a **Fake News Detection System** built using **Natural Language Processing (NLP)** and **Machine Learning (Linear SVM)**.  
 It classifies news articles as **FAKE** or **REAL** using the **TF-IDF Vectorizer** and a **LinearSVC** model.
 
+![Python](https://img.shields.io/badge/Python-3.10+-blue)
+![Streamlit](https://img.shields.io/badge/Streamlit-App-red)
+![License](https://img.shields.io/badge/License-MIT-green)
+
+## 🚀 Quick Start
+
+### Clone Repository
+
+```bash
+git clone <repo-url>
+cd <repo-name>
 ---
 
 ## 📌 Features
@@ -50,7 +61,11 @@ Each dataset includes columns like:
 Install required libraries using:
 
 ```bash
+pip install -r requirements.txt
+
 pip install numpy pandas matplotlib seaborn nltk scikit-learn joblib streamlit
+
+python train.py  #Train the model
 
 #🧠 Model Used
 
@@ -64,6 +79,7 @@ Classifier
 
 LinearSVC() (Support Vector Machine)
 
+streamlit run app.py  #Run streamlit app
 
 #🧹 Text Preprocessing Steps
 
@@ -73,6 +89,13 @@ LinearSVC() (Support Vector Machine)
 ✔ Remove stopwords
 ✔ Apply stemming using PorterStemmer
 
+## 🔧 Requirements
+
+- Python 3.10+
+- Streamlit
+- Pandas
+- NumPy
+- Scikit-learn
 
 #🚀 How to Run the Project
 #✅ Step 1: Train the Model
@@ -121,6 +144,14 @@ Get result as:
 
 💾 Saved Model Files
 
+## 🌐 Deployment
+
+Live Demo: <deployment-link>
+
+If no deployment is available, mention:
+
+> Deployment is currently not available.
+
 #This project saves the trained model and vectorizer:
 
 fake_news_svm_model.pkl
@@ -146,3 +177,13 @@ LSTM / BERT
 
 Developed by [Suraj Kumar]
 Fake News Detection using NLP + SVM + Streamlit
+
+## 🤝 Contributing
+
+Contributions are welcome!
+
+1. Fork the repository
+2. Create a feature branch
+3. Commit your changes
+4. Push to your fork
+5. Open a Pull Request
